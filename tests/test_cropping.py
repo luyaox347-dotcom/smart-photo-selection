@@ -80,3 +80,5 @@ def test_yunet_face_pool_real_cases(tmp_path, filename, expects_face):
     assert stats["face_detector"] == "yunet_2023mar"
     assert (stats["face_detection_count"] > 0) is expects_face
     assert any(item["source"] == "face" for item in results) is expects_face
+
+

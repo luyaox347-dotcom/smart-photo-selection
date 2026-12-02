@@ -1,69 +1,33 @@
 # SmartPhotoSelection
 
-基于机器视觉与多模态模型的智能选片系统。当前版本已合并 A 的预处理和裁剪，以及 B 的传统画质评分。网页使用真实画质分和模拟美学分生成演示排名。
+智能选片课程项目：对同一场景的一组照片进行预处理、画质和美学评分，综合排序并给出推荐。Streamlit 界面入口为 `app.py`。
 
-## 环境
-- Python 3.10.x
-- Git
-- Windows / macOS
+## 环境与启动
 
-## 快速开始
+建议使用 Python 3.10.x。创建虚拟环境并安装 `requirements.txt` 中的依赖。NIMA 权重的来源、校验值和放置位置见 [`models/aesthetics/README.md`](models/aesthetics/README.md)。可选的本地 Qwen 复核环境见 [`docs/member_C_integration.md`](docs/member_C_integration.md)。
 
-### 1. 创建虚拟环境
-
-macOS:
 ```bash
-python3.10 -m venv .venv
-source .venv/bin/activate
-```
-
-Windows PowerShell:
-```powershell
-py -3.10 -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-### 2. 安装依赖
-```bash
-python -m pip install --upgrade pip
-python -m pip install --prefer-binary -r requirements.txt
-```
-
-### 3. 运行测试
-```bash
-python -m pytest
-```
-
-### 4. 启动网页
-```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## 目录说明
-- `src/preprocessing.py`: 图片读取与预处理（成员A）
-- `src/cropping.py`: 候选裁剪框生成（成员A）
-- `src/quality.py`: 传统画质评价（成员B）
-- `src/aesthetics.py`: NIMA美学评价（成员C）
-- `src/multimodal.py`: 多模态模型复核（成员C）
-- `src/ranking.py`: 综合评分与排序（成员D）
-- `src/pipeline.py`: 流程整合（成员D）
-- `app.py`: Streamlit网页（成员D）
+## 测试集 A
 
-## 协作约定
-先在各自分支开发；不要直接向 `main` 推送。接口变更先沟通，并同步更新测试。
-私人原图、额外模型权重、`.env` 和虚拟环境不提交到Git。
-
-## A、B 交付与复现
-
-- [A 的数据接口、裁剪和实验说明](docs/member_A_handoff.md)
-- [B 的画质评分接口与参数](docs/member_B_quality.md)
-- [B 的交接说明](docs/member_B_handoff.md)
-- [A 的样本实验](outputs/experiments/real_cases/README.md)和 [B 的画质实验](outputs/experiments/quality/README.md)
-
-从原图路径批量生成画质 CSV：
+测试集 A 放在 `data/testA/`，按组目录组织；数字命名图片和 `GT.jpg` 都作为候选输入，选中 `GT` 记为命中。运行基础综合排序评估：
 
 ```bash
-python scripts/score_quality.py --help
+python scripts/evaluate_test_a.py
 ```
 
-该脚本也支持 A 的预处理 JSON，可分别导出整图和裁剪候选的画质分。网页演示对整图排序，裁剪候选通过模块或实验脚本使用。仓库随附 A 的 YuNet 模型及其许可证，供裁剪功能使用。
+逐组预测和汇总分别写入 `outputs/experiments/testA/testa_comparison.csv` 与 `summary.json`。默认综合分为 `0.4 × quality_score + 0.6 × aesthetic_score`，多模态复核关闭。测试集数据和评估输出不应提交到 Git。
+
+## 模块
+
+- `src/preprocessing.py`、`src/cropping.py`：图像预处理与候选裁剪（A）
+- `src/quality.py`：传统画质评分（B）
+- `src/aesthetics.py`、`src/multimodal.py`：NIMA 美学评分与可选 Qwen 复核（C）
+- `src/ranking.py`、`src/pipeline.py`、`app.py`：综合排序、系统流程与界面（D）
+
+交接和实验说明见 `docs/` 与 `outputs/experiments/`。

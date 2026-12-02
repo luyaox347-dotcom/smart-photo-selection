@@ -1,0 +1,2 @@
+# The review client uses the Python standard library and Pillow from requirements.txt.
+# See models/aesthetics/README.md for the llama.cpp executable and two Qwen GGUF files.

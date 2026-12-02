@@ -1,11 +1,11 @@
-numpy<2; sys_platform == "darwin" and platform_machine == "x86_64"
-numpy; sys_platform != "darwin" or platform_machine != "x86_64"
+numpy
 pandas
-# OpenCV 4.9 provides Intel macOS wheels and uses the NumPy 1.x ABI.
-opencv-contrib-python==4.9.0.80; sys_platform == "darwin" and platform_machine == "x86_64"
-opencv-contrib-python>=4.8,<5; sys_platform != "darwin" or platform_machine != "x86_64"
+opencv-contrib-python>=4.13,<5
 Pillow
 streamlit
 matplotlib
 pytest
 python-dotenv
+torch==2.9.1
+torchvision==0.24.1
+timm==1.0.19
