@@ -1,22 +1,19 @@
 .venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
+.run/
 .env
+__pycache__/
+.pytest_cache/
+data/raw/
+data/processed/
+models/aesthetics/*.pth
+models/vlm/*.gguf
+*.part
+runtime/
+results/
+
+# Local-only evaluation data, generated scores and development environments
+data/testA/
+outputs/experiments/testA/
+.venv-arm64/
+models/aesthetics/*.pth
 .DS_Store
-Thumbs.db
-outputs/*
-data/raw/*
-data/processed/*
-models/**/*.pth
-models/**/*.pt
-models/**/*.onnx
-
-# Reproducible experiment reports delivered by A and B.
-!outputs/experiments/
-outputs/experiments/*
-!outputs/experiments/quality/
-!outputs/experiments/real_cases/
-
-# YuNet model and license shipped together by A.
-!models/face/face_detection_yunet_2023mar.onnx

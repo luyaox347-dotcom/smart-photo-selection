@@ -1,0 +1,57 @@
+--- a/src/cropping.py
++++ b/src/cropping.py
+@@ -136,14 +136,19 @@
+     if not YUNET_MODEL_PATH.is_file() or not hasattr(cv2, "FaceDetectorYN"):
+         raise RuntimeError("YuNet model or OpenCV FaceDetectorYN is unavailable")
+     height, width = image_bgr.shape[:2]
+-    detector = cv2.FaceDetectorYN.create(
+-        str(YUNET_MODEL_PATH),
+-        "",
++    settings = (
+         (width, height),
+         YUNET_SCORE_THRESHOLD,
+         YUNET_NMS_THRESHOLD,
+         YUNET_TOP_K,
+     )
++    try:
++        # Python opens the path so OpenCV can read the same bytes after relocation.
++        model = np.fromfile(YUNET_MODEL_PATH, dtype=np.uint8)
++        detector = cv2.FaceDetectorYN.create("onnx", model, np.empty(0, dtype=np.uint8), *settings)
++    except (cv2.error, TypeError):
++        # OpenCV 4.8 only exposes the filename overload.
++        detector = cv2.FaceDetectorYN.create(str(YUNET_MODEL_PATH), "", *settings)
+     _, detected = detector.detect(image_bgr)
+     if detected is None:
+         return []
+@@ -164,7 +169,21 @@
+     for cascade_path in cascade_paths:
+         if not cascade_path.is_file():
+             continue
+-        candidate_detector = cv2.CascadeClassifier(str(cascade_path))
++        candidate_detector = cv2.CascadeClassifier()
++        storage = cv2.FileStorage()
++        try:
++            xml = cascade_path.read_text(encoding="utf-8-sig")
++            if storage.open(xml, cv2.FILE_STORAGE_READ | cv2.FILE_STORAGE_MEMORY):
++                candidate_detector.read(storage.getFirstTopLevelNode())
++        except (OSError, UnicodeError, cv2.error):
++            pass
++        finally:
++            storage.release()
++        if candidate_detector.empty():
++            try:
++                candidate_detector = cv2.CascadeClassifier(str(cascade_path))
++            except cv2.error:
++                continue
+         if not candidate_detector.empty():
+             detector = candidate_detector
+             break
+@@ -212,7 +231,7 @@
+     detector_name = "yunet_2023mar"
+     try:
+         faces = _detect_faces_yunet(detection_image)
+-    except (RuntimeError, cv2.error):
++    except (OSError, RuntimeError, cv2.error):
+         detector_name = "haar_or_lbp_fallback"
+         faces = _detect_faces_cascade(detection_image)
+     diagnostics = {
