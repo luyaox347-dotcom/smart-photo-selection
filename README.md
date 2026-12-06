@@ -15,13 +15,13 @@ streamlit run app.py
 
 ## 测试集 A
 
-测试集 A 放在 `data/testA/`，按组目录组织；数字命名图片和 `GT.jpg` 都作为候选输入，选中 `GT` 记为命中。运行基础综合排序评估：
+测试集 A 放在 `data/testA/`，按组目录组织；数字命名图片和 `GT.jpg` 都作为候选输入，选中 `GT` 记为命中。默认使用纯画质排序；所有图片仍记录美学分供分析。运行评估：
 
 ```bash
 python scripts/evaluate_test_a.py
 ```
 
-逐组预测和汇总分别写入 `outputs/experiments/testA/testa_comparison.csv` 与 `summary.json`。默认综合分为 `0.4 × quality_score + 0.6 × aesthetic_score`，多模态复核关闭。测试集数据和评估输出不应提交到 Git。
+逐组预测和汇总分别写入 `outputs/experiments/testA/testa_comparison.csv` 与 `summary.json`。默认策略为 `quality`。使用 `--strategy quality_then_aesthetic --quality-margin 0.2` 时，距最高画质分不超过 0.2 分的候选按美学降序排列，其余按画质排列；候选美学缺失时保留画质排序。0.2 是待开发集校准的初始阈值。`--strategy weighted` 保留 `0.7 × quality_score + 0.3 × aesthetic_score` 对照。多模态复核关闭，每组完整评分保存到 `scores.json`。比较策略时使用不同的 `--output-dir`。测试集数据和评估输出不应提交到 Git。
 
 ## 模块
 
