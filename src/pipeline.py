@@ -18,7 +18,8 @@ from src.ranking import calculate_ranking
 def run_selection(
     image_paths: Iterable[str | Path], *, output_dir: str | Path | None = None,
     group_id: str | None = None, review: bool = False, suggest_crops: bool = True,
-    quality_weight: float = 0.4, aesthetic_weight: float = 0.6,
+    quality_weight: float = 0.7, aesthetic_weight: float = 0.3,
+    strategy: str = "quality", quality_margin: float = 0.2,
 ) -> dict:
     """Run preprocessing, real B/C scoring, ranking, optional review and crop suggestions."""
     started = perf_counter()
@@ -29,7 +30,7 @@ def run_selection(
         with TemporaryDirectory(dir=workspace, prefix="batch-") as tmp:
             result = run_selection(paths, output_dir=tmp, group_id=group_id, review=review,
                                    suggest_crops=suggest_crops, quality_weight=quality_weight,
-                                   aesthetic_weight=aesthetic_weight)
+                                   aesthetic_weight=aesthetic_weight, strategy=strategy, quality_margin=quality_margin)
         return result
     images = preprocess_images(paths, group_id=group_id, output_dir=output_dir)
     quality = evaluate_quality_batch(images)
@@ -44,7 +45,7 @@ def run_selection(
             errors.append({"image_id": row["image_id"], "original_path": row["original_path"], "stage": "quality", "message": quality_by_id[row["image_id"]].get("error")})
         elif aesthetic_by_id.get(row["image_id"], {}).get("status") != "success":
             errors.append({"image_id": row["image_id"], "original_path": row["original_path"], "stage": "aesthetics", "message": aesthetic_by_id[row["image_id"]].get("error")})
-    ranking = calculate_ranking(quality, aesthetics, quality_weight, aesthetic_weight)
+    ranking = calculate_ranking(quality, aesthetics, quality_weight, aesthetic_weight, strategy=strategy, quality_margin=quality_margin)
     review_result = None
     if review and ranking:
         path_by_id = {r["image_id"]: r["image_path"] for r in images if r.get("status") == "success"}

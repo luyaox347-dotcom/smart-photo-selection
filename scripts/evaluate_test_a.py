@@ -13,7 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.pipeline import run_selection
 
 
-def evaluate(root: Path, output_dir: Path) -> dict:
+def evaluate(root: Path, output_dir: Path, strategy: str = "quality", quality_margin: float = 0.2) -> dict:
     rows = []
     for group in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("A")):
         gt = group / "GT.jpg"
@@ -21,7 +21,8 @@ def evaluate(root: Path, output_dir: Path) -> dict:
         if not gt.is_file() or not candidates:
             rows.append({"group_id": group.name, "prediction_id": "", "ground_truth_id": gt.stem if gt.exists() else "", "correct": False, "status": "invalid_group", "error": "missing GT.jpg or candidate images", "candidate_count": len(candidates), "elapsed_seconds": 0})
             continue
-        result = run_selection(candidates, output_dir=output_dir / group.name, group_id=group.name, review=False, suggest_crops=False)
+        result = run_selection(candidates, output_dir=output_dir / group.name, group_id=group.name, review=False, suggest_crops=False, strategy=strategy, quality_margin=quality_margin)
+        (output_dir / group.name / "scores.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         recommendation = result["recommendation"]
         # GT.jpg is an explicit candidate and the ground-truth choice for this benchmark.
         prediction = ""
@@ -40,7 +41,8 @@ def evaluate(root: Path, output_dir: Path) -> dict:
                "unscored_groups": [r["group_id"] for r in rows if r["status"] != "success"],
                "incorrect_groups": [r["group_id"] for r in scored if not r["correct"]],
                "mean_elapsed_seconds": sum(r["elapsed_seconds"] for r in rows) / len(rows) if rows else 0,
-               "method": "GT.jpg included as a candidate; hit iff selected source_id is GT; S=0.4*quality_score+0.6*aesthetic_score; multimodal review disabled"}
+               "strategy": strategy, "quality_margin": quality_margin,
+               "method": "GT.jpg included as a candidate; hit iff selected source_id is GT; multimodal review disabled"}
     output_dir.mkdir(parents=True, exist_ok=True)
     with (output_dir / "testa_comparison.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["group_id"])
@@ -54,8 +56,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", nargs="?", type=Path, default=Path("data/testA"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/experiments/testA"))
+    parser.add_argument("--strategy", choices=["quality", "quality_then_aesthetic", "weighted"], default="quality")
+    parser.add_argument("--quality-margin", type=float, default=0.2)
     args = parser.parse_args()
-    summary = evaluate(args.dataset, args.output_dir)
+    summary = evaluate(args.dataset, args.output_dir, args.strategy, args.quality_margin)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 
