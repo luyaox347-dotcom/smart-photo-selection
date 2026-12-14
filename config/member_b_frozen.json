@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "implementation_commit": "ef1a5d7",
+  "shared": {
+    "max_sharpness_edge": 512,
+    "laplacian_kernel": 1,
+    "alpha_background": 127,
+    "dark_threshold": 12,
+    "bright_threshold": 243,
+    "subject_weight": 0.0
+  },
+  "variants": {
+    "E00": {"normalization": "log_sharpness", "sharpness_reference": 1000.0, "contrast_reference": 64.0, "weights": [0.45, 0.35, 0.20]},
+    "E01": {"normalization": "soft_sharpness", "sharpness_reference": 1000.0, "contrast_reference": 64.0, "weights": [0.45, 0.35, 0.20]},
+    "E03": {"archived_fold": 2},
+    "E06": {"base": "E01", "noise_method": "noise_fusion", "noise_parameters": [0.20, 0, 12]},
+    "E06_strong": {"base": "E01", "noise_method": "noise_fusion_strong", "noise_parameters": [0.30, 0, 8]}
+  },
+  "E03_archived_folds": {
+    "1": {"normalization": "log_sharpness", "sharpness_reference": 2433.7049286495376, "contrast_reference": 71.32079914233208, "weights": [0.45, 0.40, 0.15]},
+    "2": {"normalization": "log_sharpness", "sharpness_reference": 2049.2612403717876, "contrast_reference": 67.42509932437837, "weights": [0.50, 0.40, 0.10]},
+    "3": {"normalization": "log_sharpness", "sharpness_reference": 2211.29781191646, "contrast_reference": 71.32079914233208, "weights": [0.50, 0.40, 0.10]},
+    "4": {"normalization": "log_sharpness", "sharpness_reference": 1768.6346176319587, "contrast_reference": 62.603909249431226, "weights": [0.50, 0.40, 0.10]},
+    "5": {"normalization": "log_sharpness", "sharpness_reference": 1744.4479886152317, "contrast_reference": 71.06934616740243, "weights": [0.45, 0.40, 0.15]}
+  },
+  "E03_selection": "Reuse the existing fold at the median sharpness reference, without fitting or consulting held-out hits. The historical 10/20 used five different fold models."
+}

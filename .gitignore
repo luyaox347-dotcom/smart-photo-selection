@@ -13,7 +13,12 @@ results/
 
 # Local-only evaluation data, generated scores and development environments
 data/testA/
+data/selection_v2/
 outputs/experiments/testA/
+outputs/experiments/member_b_quality/
+outputs/processed/
+outputs/crops/
+outputs/scores/
 .venv-arm64/
 models/aesthetics/*.pth
 .DS_Store

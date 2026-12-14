@@ -195,6 +195,76 @@ def test_a_exif_and_crop_records_use_correct_paths_and_parent(tmp_path, target):
         export_quality_csv([row, results[0]], tmp_path / "mixed.csv")
 
 
+def test_soft_sharpness_keeps_order_above_original_cap():
+    config = replace(DEFAULT_QUALITY_CONFIG, normalization="soft_sharpness")
+    values = [score_quality_metrics(raw, 0, 32, config=config)["sharpness_score"]
+              for raw in (0, 1000, 2000, 6000)]
+    assert values[0] == 0
+    assert values[1] == 8
+    assert all(left < right for left, right in zip(values, values[1:]))
+    assert values[-1] < 10
+
+
+def test_face_region_preserves_global_measurement_and_falls_back(tmp_path, monkeypatch):
+    from src import cropping
+
+    cells = np.indices((128, 128)).sum(axis=0) // 4 % 2
+    pixels = (60 + 130 * cells).astype(np.uint8)
+    pixels[32:96, 32:96] = 125
+    path = _save(tmp_path, "face.png", pixels)
+    baseline = evaluate_quality(path)
+    config = replace(DEFAULT_QUALITY_CONFIG, subject_weight=0.5)
+    monkeypatch.setattr(cropping, "_detect_faces_yunet", lambda _: [(40, 40, 48, 48)])
+    face = evaluate_quality(path, config=config)
+    assert face["subject_region"] == "face"
+    assert face["sharpness_raw"] == baseline["sharpness_raw"]
+    assert face["subject_sharpness_raw"] == 0
+    assert face["sharpness_score"] < baseline["sharpness_score"]
+    monkeypatch.setattr(cropping, "_detect_faces_yunet", lambda _: [])
+    monkeypatch.setattr(cropping, "_saliency_center", lambda _: (64, 64, "center_fallback"))
+    fallback = evaluate_quality(path, config=config)
+    assert fallback["subject_region"] == "global"
+    assert fallback["quality_score"] == baseline["quality_score"]
+
+
+def test_standalone_mpo_scores_first_frame_with_exif(tmp_path):
+    path = tmp_path / "multi.jpg"
+    primary = Image.new("RGB", (96, 64), (100, 100, 100))
+    secondary = Image.new("RGB", (64, 96), (240, 240, 240))
+    exif = primary.getexif()
+    exif[274] = 6
+    primary.save(path, format="MPO", save_all=True, append_images=[secondary], exif=exif)
+    with Image.open(path) as source:
+        assert source.format == "MPO"
+        assert source.n_frames == 2
+    result = evaluate_quality(path)
+    assert result["status"] == "success"
+    assert (result["width"], result["height"]) == (64, 96)
+    assert result["mean_luminance"] == pytest.approx(100, abs=1)
+
+
+def test_learning_keeps_human_ties_and_excludes_unranked_reject(tmp_path):
+    from scripts.evaluate_member_b_quality import read_labels
+    from scripts.run_member_b_optimization import fit_weights
+
+    path = tmp_path / "annotations.csv"
+    path.write_text(
+        "group_id,ranked_image_ids,tie_image_ids,reject_image_ids,primary_reason\n"
+        "group,01>02>03,02|01,04,framing\n",
+        encoding="utf-8",
+    )
+    labels = read_labels(path, {"group": ["01", "02", "03", "04"]})
+    assert set(labels["group"][0][0]) == {"01", "02"}
+    assert labels["group"][1] == ["04"]
+    rows = [dict(group_id="group", source_id=key, status="success", sharpness_score=score,
+                 exposure_score=7, contrast_score=7)
+            for key, score in [("01", 9), ("02", 9), ("03", 2), ("04", 10)]]
+    fitted, stats = fit_weights(rows, labels, DEFAULT_QUALITY_CONFIG)
+    assert stats["strict_pairs"] == 2
+    assert stats["tied_pairs"] == 1
+    assert fitted.weights[0] > DEFAULT_QUALITY_CONFIG.weights[0]
+
+
 def test_annotation_comparison_tracks_evaluators_and_ties():
     scores = [
         {"record_kind": "image", "status": "success", "group_id": "G",
